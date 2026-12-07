@@ -4,7 +4,6 @@ import {
   writeToProfile,
   withModifier,
   modifierLayer,
-  ToEvent,
   to$,
   ifVar,
   mapDoubleTap,
@@ -27,12 +26,6 @@ const firefox = 'org.mozilla.firefox';
 const leaderKey = 'f19';
 
 const aiApplication = 'com.anthropic.claudefordesktop';
-
-// Karabiner opens the app itself. toApp spawns a shell running `open -a`,
-// which adds a noticeable delay before dinky can switch Space.
-const openApp = (bundleId: string): ToEvent => ({
-  software_function: { open_application: { bundle_identifier: bundleId } },
-});
 
 const dinkyPull = (bundleId: string) => `~/dotfiles/bin/dinky-pull ${bundleId}`;
 // Asks dinky to switch to the app's workspace and focus its window. About
@@ -91,7 +84,7 @@ const shared = () => {
       .description('Meh layer - Open apps')
       .notification()
       .manipulators({
-        a: openApp(aiApplication),
+        a: to$(dinkyFocus(aiApplication)),
         v: to$(dinkyFocus(vpn)),
         e: to$(dinkyFocus(editor)),
         c: to$(dinkyFocus(codingApp)),
@@ -125,7 +118,7 @@ const shared = () => {
         map('t').to$(dinkyFocus(terminal)),
         map('f').to$(dinkyFocus(firefox)),
       ]),
-      withModifier('Hyper')([map('a').to(openApp(aiApplication))]),
+      withModifier('Hyper')([map('a').to$(dinkyFocus(aiApplication))]),
     ]),
   ];
 };
