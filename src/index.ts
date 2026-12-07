@@ -21,16 +21,28 @@ const leaderKey = 'f19';
 
 const aiApplication = 'Claude';
 
+const dinkyPull = (bundleId: string) => `~/dotfiles/bin/dinky-pull ${bundleId}`;
+
 const shared = () => {
   return [
     rule(
       'Change caps_lock to control+option+shift (meh key) - escape if alone',
     ).manipulators([map('caps_lock').toMeh().toIfAlone('escape')]),
-    rule('Hyper').manipulators([
+    // Same letters as the Meh open layer. Hyper pulls the app into the current
+    // dinky workspace instead of switching to the app's own.
+    rule('Hyper - dinky workspaces').manipulators([
       withModifier('Hyper')([
-        map('c').to$(
-          'open -g "raycast://customWindowManagementCommand?&name=Code"',
-        ),
+        map('t').to$(dinkyPull('com.superlogical.rex')),
+        map('c').to$(dinkyPull('com.jetbrains.intellij')),
+        map('z').to$(dinkyPull('app.zen-browser.zen')),
+        map('e').to$(dinkyPull('com.microsoft.VSCode')),
+        map('s').to$(dinkyPull('com.tinyspeck.slackmacgap')),
+        map('l').to$(dinkyPull('com.linear')),
+        map('o').to$(dinkyPull('com.microsoft.Outlook')),
+        map('b').to$(dinkyPull('com.google.Chrome')),
+        map('f').to$(dinkyPull('org.mozilla.firefox')),
+        map('h').to$('~/dotfiles/bin/dinky-home'),
+        map('n').to$('~/dotfiles/bin/dinky-promote'),
       ]),
     ]),
     rule('Leader key setup').manipulators([
