@@ -32,6 +32,15 @@ const dinkyPull = (bundleId: string) => `~/dotfiles/bin/dinky-pull ${bundleId}`;
 // twice as fast as activating the app and waiting for dinky to follow.
 const dinkyFocus = (bundleId: string) => `~/dotfiles/bin/dinky-focus ${bundleId}`;
 
+// Runs a dinky command from Meh+key while the window layer is active.
+const windowLayerMehKey = (key: 'c' | 'f', dinkyCommand: string) =>
+  map(key, 'Meh')
+    .to$(`/opt/homebrew/bin/dinky ${dinkyCommand}`)
+    .toVar('window-meh', 0)
+    .toVar('__layer', 0)
+    .toNotificationMessage('layer-window-meh', '')
+    .condition(ifVar('window-meh', 1));
+
 const shared = () => {
   return [
     rule(
@@ -43,17 +52,13 @@ const shared = () => {
         map('n').to$('~/dotfiles/bin/dinky-promote'),
       ]),
     ]),
-    // Meh+c centres while the window layer is active. A layer on a modifier
-    // rejects modifiers on its own keys, so this lives in a rule ahead of it and
-    // ends the layer itself. dinky runs the script so it uses dinky's
-    // Accessibility grant.
-    rule('Meh layer - dinky windows - centre').manipulators([
-      map('c', 'Meh')
-        .to$('/opt/homebrew/bin/dinky exec-and-forget ~/dotfiles/bin/dinky-center')
-        .toVar('window-meh', 0)
-        .toVar('__layer', 0)
-        .toNotificationMessage('layer-window-meh', '')
-        .condition(ifVar('window-meh', 1)),
+    // Meh-modified keys inside the window layer. A layer on a modifier rejects
+    // modifiers on its own keys, so these live in a rule ahead of it and end
+    // the layer themselves. Centring runs through dinky so the script uses
+    // dinky's Accessibility grant.
+    rule('Meh layer - dinky windows - Meh keys').manipulators([
+      windowLayerMehKey('c', 'exec-and-forget ~/dotfiles/bin/dinky-center'),
+      windowLayerMehKey('f', 'layout floating tiling'),
     ]),
     // Same letters as the Meh open layer, but pulls the app into the current
     // dinky workspace instead of switching to the app's own.
