@@ -4,22 +4,33 @@ import {
   writeToProfile,
   withModifier,
   modifierLayer,
-  toApp,
+  ToEvent,
   mapDoubleTap,
   mapSimultaneous,
 } from 'karabiner.ts';
 // import { getHomeRowMods } from './homerow';
 
-const editor = 'Visual Studio Code';
-const codingApp = 'IntelliJ IDEA';
-const terminal = 'Rex';
+const editor = 'com.microsoft.VSCode';
+const codingApp = 'com.jetbrains.intellij';
+const terminal = 'com.superlogical.rex';
+const vpn = 'com.fortinet.forticlient.vpn';
+const zen = 'app.zen-browser.zen';
+const chrome = 'com.google.Chrome';
+const slack = 'com.tinyspeck.slackmacgap';
+const firefox = 'org.mozilla.firefox';
 
 // const homeRowForInternalKeyboard = getHomeRowMods();
 // const homeRowForMoonlander = getHomeRowMods(90);
 
 const leaderKey = 'f19';
 
-const aiApplication = 'Claude';
+const aiApplication = 'com.anthropic.claudefordesktop';
+
+// Karabiner opens the app itself. toApp spawns a shell running `open -a`,
+// which adds a noticeable delay before dinky can switch Space.
+const openApp = (bundleId: string): ToEvent => ({
+  software_function: { open_application: { bundle_identifier: bundleId } },
+});
 
 const dinkyPull = (bundleId: string) => `~/dotfiles/bin/dinky-pull ${bundleId}`;
 
@@ -32,15 +43,15 @@ const shared = () => {
     // dinky workspace instead of switching to the app's own.
     rule('Hyper - dinky workspaces').manipulators([
       withModifier('Hyper')([
-        map('t').to$(dinkyPull('com.superlogical.rex')),
-        map('c').to$(dinkyPull('com.jetbrains.intellij')),
-        map('z').to$(dinkyPull('app.zen-browser.zen')),
-        map('e').to$(dinkyPull('com.microsoft.VSCode')),
-        map('s').to$(dinkyPull('com.tinyspeck.slackmacgap')),
+        map('t').to$(dinkyPull(terminal)),
+        map('c').to$(dinkyPull(codingApp)),
+        map('z').to$(dinkyPull(zen)),
+        map('e').to$(dinkyPull(editor)),
+        map('s').to$(dinkyPull(slack)),
         map('l').to$(dinkyPull('com.linear')),
         map('o').to$(dinkyPull('com.microsoft.Outlook')),
-        map('b').to$(dinkyPull('com.google.Chrome')),
-        map('f').to$(dinkyPull('org.mozilla.firefox')),
+        map('b').to$(dinkyPull(chrome)),
+        map('f').to$(dinkyPull(firefox)),
         map('h').to$('~/dotfiles/bin/dinky-home'),
         map('n').to$('~/dotfiles/bin/dinky-promote'),
       ]),
@@ -55,19 +66,18 @@ const shared = () => {
       .description('Meh layer - Open apps')
       .notification()
       .manipulators({
-        a: toApp(aiApplication),
-        v: toApp('FortiClientVPN'),
-        e: toApp(editor),
-        c: toApp(codingApp),
-        z: toApp('Zen'),
-        b: toApp('Google Chrome'),
-        s: toApp('Slack'),
-        m: toApp('Spotify'),
-        o: toApp('Microsoft Outlook'),
-        l: toApp('Linear'),
-        t: toApp(terminal),
-        f: toApp('Firefox'),
-        p: toApp('Bruno'),
+        a: openApp(aiApplication),
+        v: openApp(vpn),
+        e: openApp(editor),
+        c: openApp(codingApp),
+        z: openApp(zen),
+        b: openApp(chrome),
+        s: openApp(slack),
+        o: openApp('com.microsoft.Outlook'),
+        l: openApp('com.linear'),
+        t: openApp(terminal),
+        f: openApp(firefox),
+        p: openApp('com.usebruno.app'),
       }),
     rule('Symbols').manipulators([
       withModifier('Meh')([
@@ -81,16 +91,16 @@ const shared = () => {
         map('comma').to('grave_accent_and_tilde', ['left_shift']),
         map('y').to('slash', ['left_shift']),
         map('o').to('non_us_backslash'),
-        map('e').toApp(editor),
-        map('v').toApp('FortiClientVPN'),
-        map('c').toApp(codingApp),
-        map('b').toApp('Google Chrome'),
-        map('z').toApp('Zen'),
-        map('s').toApp('Slack'),
-        map('t').toApp(terminal),
-        map('f').toApp('Firefox'),
+        map('e').to(openApp(editor)),
+        map('v').to(openApp(vpn)),
+        map('c').to(openApp(codingApp)),
+        map('b').to(openApp(chrome)),
+        map('z').to(openApp(zen)),
+        map('s').to(openApp(slack)),
+        map('t').to(openApp(terminal)),
+        map('f').to(openApp(firefox)),
       ]),
-      withModifier('Hyper')([map('a').toApp(aiApplication)]),
+      withModifier('Hyper')([map('a').to(openApp(aiApplication))]),
     ]),
   ];
 };
