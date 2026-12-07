@@ -6,6 +6,7 @@ import {
   modifierLayer,
   ToEvent,
   to$,
+  ifVar,
   mapDoubleTap,
   mapSimultaneous,
 } from 'karabiner.ts';
@@ -43,23 +44,43 @@ const shared = () => {
     rule(
       'Change caps_lock to control+option+shift (meh key) - escape if alone',
     ).manipulators([map('caps_lock').toMeh().toIfAlone('escape')]),
-    // Same letters as the Meh open layer. Hyper pulls the app into the current
-    // dinky workspace instead of switching to the app's own.
-    rule('Hyper - dinky workspaces').manipulators([
+    rule('Hyper - dinky home and promote').manipulators([
       withModifier('Hyper')([
-        map('t').to$(dinkyPull(terminal)),
-        map('c').to$(dinkyPull(codingApp)),
-        map('z').to$(dinkyPull(zen)),
-        map('e').to$(dinkyPull(editor)),
-        map('s').to$(dinkyPull(slack)),
-        map('l').to$(dinkyPull('com.linear')),
-        map('o').to$(dinkyPull('com.microsoft.Outlook')),
-        map('b').to$(dinkyPull(chrome)),
-        map('f').to$(dinkyPull(firefox)),
         map('h').to$('~/dotfiles/bin/dinky-home'),
         map('n').to$('~/dotfiles/bin/dinky-promote'),
       ]),
     ]),
+    // Meh+c centres while the window layer is active. A layer on a modifier
+    // rejects modifiers on its own keys, so this lives in a rule ahead of it and
+    // ends the layer itself. dinky runs the script so it uses dinky's
+    // Accessibility grant.
+    rule('Meh layer - dinky windows - centre').manipulators([
+      map('c', 'Meh')
+        .to$('/opt/homebrew/bin/dinky exec-and-forget ~/dotfiles/bin/dinky-center')
+        .toVar('window-meh', 0)
+        .toVar('__layer', 0)
+        .toNotificationMessage('layer-window-meh', '')
+        .condition(ifVar('window-meh', 1)),
+    ]),
+    // Same letters as the Meh open layer, but pulls the app into the current
+    // dinky workspace instead of switching to the app's own.
+    modifierLayer('Meh', 'w', 'window-meh')
+      .leaderMode()
+      .description('Meh layer - dinky windows')
+      .notification()
+      .manipulators({
+        t: to$(dinkyPull(terminal)),
+        c: to$(dinkyPull(codingApp)),
+        z: to$(dinkyPull(zen)),
+        e: to$(dinkyPull(editor)),
+        s: to$(dinkyPull(slack)),
+        l: to$(dinkyPull('com.linear')),
+        o: to$(dinkyPull('com.microsoft.Outlook')),
+        b: to$(dinkyPull(chrome)),
+        f: to$(dinkyPull(firefox)),
+        h: to$('~/dotfiles/bin/dinky-home'),
+        n: to$('~/dotfiles/bin/dinky-promote'),
+      }),
     rule('Leader key setup').manipulators([
       // mapDoubleTap('left_command', 300).to(leaderKey),
       mapDoubleTap('right_option', 300).to(leaderKey),
