@@ -5,6 +5,7 @@ import {
   withModifier,
   modifierLayer,
   ToEvent,
+  to$,
   mapDoubleTap,
   mapSimultaneous,
 } from 'karabiner.ts';
@@ -33,6 +34,9 @@ const openApp = (bundleId: string): ToEvent => ({
 });
 
 const dinkyPull = (bundleId: string) => `~/dotfiles/bin/dinky-pull ${bundleId}`;
+// Asks dinky to switch to the app's workspace and focus its window. About
+// twice as fast as activating the app and waiting for dinky to follow.
+const dinkyFocus = (bundleId: string) => `~/dotfiles/bin/dinky-focus ${bundleId}`;
 
 const shared = () => {
   return [
@@ -67,17 +71,17 @@ const shared = () => {
       .notification()
       .manipulators({
         a: openApp(aiApplication),
-        v: openApp(vpn),
-        e: openApp(editor),
-        c: openApp(codingApp),
-        z: openApp(zen),
-        b: openApp(chrome),
-        s: openApp(slack),
-        o: openApp('com.microsoft.Outlook'),
-        l: openApp('com.linear'),
-        t: openApp(terminal),
-        f: openApp(firefox),
-        p: openApp('com.usebruno.app'),
+        v: to$(dinkyFocus(vpn)),
+        e: to$(dinkyFocus(editor)),
+        c: to$(dinkyFocus(codingApp)),
+        z: to$(dinkyFocus(zen)),
+        b: to$(dinkyFocus(chrome)),
+        s: to$(dinkyFocus(slack)),
+        o: to$(dinkyFocus('com.microsoft.Outlook')),
+        l: to$(dinkyFocus('com.linear')),
+        t: to$(dinkyFocus(terminal)),
+        f: to$(dinkyFocus(firefox)),
+        p: to$(dinkyFocus('com.usebruno.app')),
       }),
     rule('Symbols').manipulators([
       withModifier('Meh')([
@@ -91,14 +95,14 @@ const shared = () => {
         map('comma').to('grave_accent_and_tilde', ['left_shift']),
         map('y').to('slash', ['left_shift']),
         map('o').to('non_us_backslash'),
-        map('e').to(openApp(editor)),
-        map('v').to(openApp(vpn)),
-        map('c').to(openApp(codingApp)),
-        map('b').to(openApp(chrome)),
-        map('z').to(openApp(zen)),
-        map('s').to(openApp(slack)),
-        map('t').to(openApp(terminal)),
-        map('f').to(openApp(firefox)),
+        map('e').to$(dinkyFocus(editor)),
+        map('v').to$(dinkyFocus(vpn)),
+        map('c').to$(dinkyFocus(codingApp)),
+        map('b').to$(dinkyFocus(chrome)),
+        map('z').to$(dinkyFocus(zen)),
+        map('s').to$(dinkyFocus(slack)),
+        map('t').to$(dinkyFocus(terminal)),
+        map('f').to$(dinkyFocus(firefox)),
       ]),
       withModifier('Hyper')([map('a').to(openApp(aiApplication))]),
     ]),
