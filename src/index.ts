@@ -6,6 +6,8 @@ import {
   modifierLayer,
   to$,
   ifVar,
+  toSetVar,
+  toNotificationMessage,
   mapDoubleTap,
   mapSimultaneous,
 } from 'karabiner.ts';
@@ -32,13 +34,28 @@ const dinkyPull = (bundleId: string) => `~/dotfiles/bin/dinky-pull ${bundleId}`;
 // twice as fast as activating the app and waiting for dinky to follow.
 const dinkyFocus = (bundleId: string) => `~/dotfiles/bin/dinky-focus ${bundleId}`;
 
+// Turns the window layer off, as its own keys do after one press.
+const endWindowLayer = [
+  toSetVar('window-meh', 0),
+  toSetVar('__layer', 0),
+  toNotificationMessage('layer-window-meh', ''),
+];
+
 // Runs a dinky command from Meh+key while the window layer is active.
 const windowLayerMehKey = (key: 'c' | 'f', dinkyCommand: string) =>
   map(key, 'Meh')
     .to$(`/opt/homebrew/bin/dinky ${dinkyCommand}`)
-    .toVar('window-meh', 0)
-    .toVar('__layer', 0)
-    .toNotificationMessage('layer-window-meh', '')
+    .to(endWindowLayer)
+    .condition(ifVar('window-meh', 1));
+
+// Resizes from Shift+key while the window layer is active. The layer stays
+// open so presses can repeat, and closes after a second without one, since
+// leader mode otherwise ends only on escape.
+const windowLayerResizeKey = (key: 'h' | 'j' | 'k' | 'l', resize: string) =>
+  map(key, 'shift')
+    .to$(`/opt/homebrew/bin/dinky resize ${resize}`)
+    .toDelayedAction(endWindowLayer, [])
+    .parameters({ 'basic.to_delayed_action_delay_milliseconds': 1000 })
     .condition(ifVar('window-meh', 1));
 
 const shared = () => {
@@ -52,13 +69,17 @@ const shared = () => {
         map('n').to$('~/dotfiles/bin/dinky-promote'),
       ]),
     ]),
-    // Meh-modified keys inside the window layer. A layer on a modifier rejects
+    // Modified keys inside the window layer. A layer on a modifier rejects
     // modifiers on its own keys, so these live in a rule ahead of it and end
     // the layer themselves. Centring runs through dinky so the script uses
     // dinky's Accessibility grant.
-    rule('Meh layer - dinky windows - Meh keys').manipulators([
+    rule('Meh layer - dinky windows - modified keys').manipulators([
       windowLayerMehKey('c', 'exec-and-forget ~/dotfiles/bin/dinky-center'),
       windowLayerMehKey('f', 'layout floating tiling'),
+      windowLayerResizeKey('h', 'width -100'),
+      windowLayerResizeKey('l', 'width +100'),
+      windowLayerResizeKey('j', 'height -100'),
+      windowLayerResizeKey('k', 'height +100'),
     ]),
     // Same letters as the Meh open layer, but pulls the app into the current
     // dinky workspace instead of switching to the app's own.
@@ -78,6 +99,7 @@ const shared = () => {
         f: to$(dinkyPull(firefox)),
         h: to$('~/dotfiles/bin/dinky-home'),
         n: to$('~/dotfiles/bin/dinky-promote'),
+        r: to$('/opt/homebrew/bin/dinky balance-sizes'),
       }),
     rule('Leader key setup').manipulators([
       // mapDoubleTap('left_command', 300).to(leaderKey),
