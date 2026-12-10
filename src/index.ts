@@ -52,11 +52,19 @@ const windowLayerMehKey = (key: 'c' | 'f', dinkyCommand: string) =>
 // open so presses can repeat, and closes after a second without one, since
 // leader mode otherwise ends only on escape.
 const windowLayerResizeKey = (key: 'h' | 'j' | 'k' | 'l', resize: string) =>
-  map(key, 'shift')
-    .to$(`/opt/homebrew/bin/dinky resize ${resize}`)
+  windowLayerRepeatKey(map(key, 'shift'), `resize ${resize}`);
+
+// Moves focus from an arrow key, held open the same way as resizing.
+const windowLayerFocusKey = (direction: 'left' | 'right' | 'up' | 'down') =>
+  windowLayerRepeatKey(map(`${direction}_arrow`), `focus ${direction}`);
+
+function windowLayerRepeatKey(from: ReturnType<typeof map>, dinkyCommand: string) {
+  return from
+    .to$(`/opt/homebrew/bin/dinky ${dinkyCommand}`)
     .toDelayedAction(endWindowLayer, [])
     .parameters({ 'basic.to_delayed_action_delay_milliseconds': 1000 })
     .condition(ifVar('window-meh', 1));
+}
 
 const shared = () => {
   return [
@@ -69,9 +77,10 @@ const shared = () => {
         map('n').to$('~/dotfiles/bin/dinky-promote'),
       ]),
     ]),
-    // Modified keys inside the window layer. A layer on a modifier rejects
-    // modifiers on its own keys, so these live in a rule ahead of it and end
-    // the layer themselves. Centring runs through dinky so the script uses
+    // Window layer keys the layer itself can't hold. A layer on a modifier
+    // rejects modifiers on its own keys, and its own keys end it after one
+    // press, so modified keys and the repeating arrows live in a rule ahead
+    // of it and end the layer themselves. Centring runs through dinky so the script uses
     // dinky's Accessibility grant.
     rule('Meh layer - dinky windows - modified keys').manipulators([
       windowLayerMehKey('c', 'exec-and-forget ~/dotfiles/bin/dinky-center'),
@@ -80,6 +89,10 @@ const shared = () => {
       windowLayerResizeKey('l', 'width +100'),
       windowLayerResizeKey('j', 'height -100'),
       windowLayerResizeKey('k', 'height +100'),
+      windowLayerFocusKey('left'),
+      windowLayerFocusKey('right'),
+      windowLayerFocusKey('up'),
+      windowLayerFocusKey('down'),
     ]),
     // Same letters as the Meh open layer, but pulls the app into the current
     // dinky workspace instead of switching to the app's own.
