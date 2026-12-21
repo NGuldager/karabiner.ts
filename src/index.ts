@@ -5,12 +5,14 @@ import {
   withModifier,
   modifierLayer,
   to$,
+  toKey,
   ifVar,
   toSetVar,
   toNotificationMessage,
   mapDoubleTap,
   mapSimultaneous,
 } from 'karabiner.ts';
+import type { ToEvent } from 'karabiner.ts';
 // import { getHomeRowMods } from './homerow';
 
 const editor = 'com.microsoft.VSCode';
@@ -29,10 +31,14 @@ const leaderKey = 'f19';
 
 const aiApplication = 'com.anthropic.claudefordesktop';
 
-const dinkyPull = (bundleId: string) => `~/dotfiles/bin/dinky-pull ${bundleId}`;
-// Asks dinky to switch to the app's workspace and focus its window. About
-// twice as fast as activating the app and waiting for dinky to follow.
-const dinkyFocus = (bundleId: string) => `~/dotfiles/bin/dinky-focus ${bundleId}`;
+const omniwmPull = (bundleId: string) => `~/dotfiles/bin/omniwm-pull ${bundleId}`;
+const omniwmFocus = (bundleId: string) => `~/dotfiles/bin/omniwm-focus ${bundleId}`;
+const omniwmctl = (command: string) => `/opt/homebrew/bin/omniwmctl ${command}`;
+
+// Chords that OmniWM's init.luau binds to Luau functions, which omniwmctl
+// can't call.
+const omniwmCentre = toKey('return_or_enter', ['left_command', 'left_option']);
+const omniwmSendHome = toKey('h', ['left_control', 'left_option', 'left_command']);
 
 // Turns the window layer off, as its own keys do after one press.
 const endWindowLayer = [
@@ -41,10 +47,10 @@ const endWindowLayer = [
   toNotificationMessage('layer-window-meh', ''),
 ];
 
-// Runs a dinky command from Meh+key while the window layer is active.
-const windowLayerMehKey = (key: 'c' | 'f', dinkyCommand: string) =>
+// Runs Meh+key's events while the window layer is active, then ends it.
+const windowLayerMehKey = (key: 'c' | 'f', ...events: ToEvent[]) =>
   map(key, 'Meh')
-    .to$(`/opt/homebrew/bin/dinky ${dinkyCommand}`)
+    .to(events)
     .to(endWindowLayer)
     .condition(ifVar('window-meh', 1));
 
@@ -52,15 +58,15 @@ const windowLayerMehKey = (key: 'c' | 'f', dinkyCommand: string) =>
 // open so presses can repeat, and closes after a second without one, since
 // leader mode otherwise ends only on escape.
 const windowLayerResizeKey = (key: 'h' | 'j' | 'k' | 'l', resize: string) =>
-  windowLayerRepeatKey(map(key, 'shift'), `resize ${resize}`);
+  windowLayerRepeatKey(map(key, 'shift'), `command resize ${resize}`);
 
 // Moves focus from an arrow key, held open the same way as resizing.
 const windowLayerFocusKey = (direction: 'left' | 'right' | 'up' | 'down') =>
-  windowLayerRepeatKey(map(`${direction}_arrow`), `focus ${direction}`);
+  windowLayerRepeatKey(map(`${direction}_arrow`), `command focus ${direction}`);
 
-function windowLayerRepeatKey(from: ReturnType<typeof map>, dinkyCommand: string) {
+function windowLayerRepeatKey(from: ReturnType<typeof map>, omniwmCommand: string) {
   return from
-    .to$(`/opt/homebrew/bin/dinky ${dinkyCommand}`)
+    .to$(omniwmctl(omniwmCommand))
     .toDelayedAction(endWindowLayer, [])
     .parameters({ 'basic.to_delayed_action_delay_milliseconds': 1000 })
     .condition(ifVar('window-meh', 1));
@@ -71,48 +77,43 @@ const shared = () => {
     rule(
       'Change caps_lock to control+option+shift (meh key) - escape if alone',
     ).manipulators([map('caps_lock').toMeh().toIfAlone('escape')]),
-    rule('Hyper - dinky home and promote').manipulators([
-      withModifier('Hyper')([
-        map('h').to$('~/dotfiles/bin/dinky-home'),
-        map('n').to$('~/dotfiles/bin/dinky-promote'),
-      ]),
+    rule('Hyper - OmniWM send home').manipulators([
+      withModifier('Hyper')([map('h').to(omniwmSendHome)]),
     ]),
     // Window layer keys the layer itself can't hold. A layer on a modifier
     // rejects modifiers on its own keys, and its own keys end it after one
     // press, so modified keys and the repeating arrows live in a rule ahead
-    // of it and end the layer themselves. Centring runs through dinky so the script uses
-    // dinky's Accessibility grant.
-    rule('Meh layer - dinky windows - modified keys').manipulators([
-      windowLayerMehKey('c', 'exec-and-forget ~/dotfiles/bin/dinky-center'),
-      windowLayerMehKey('f', 'layout floating tiling'),
-      windowLayerResizeKey('h', 'width -100'),
-      windowLayerResizeKey('l', 'width +100'),
-      windowLayerResizeKey('j', 'height -100'),
-      windowLayerResizeKey('k', 'height +100'),
+    // of it and end the layer themselves.
+    rule('Meh layer - OmniWM windows - modified keys').manipulators([
+      windowLayerMehKey('c', omniwmCentre),
+      windowLayerMehKey('f', to$(omniwmctl('command toggle-focused-window-floating'))),
+      windowLayerResizeKey('h', 'horizontal shrink'),
+      windowLayerResizeKey('l', 'horizontal grow'),
+      windowLayerResizeKey('j', 'vertical shrink'),
+      windowLayerResizeKey('k', 'vertical grow'),
       windowLayerFocusKey('left'),
       windowLayerFocusKey('right'),
       windowLayerFocusKey('up'),
       windowLayerFocusKey('down'),
     ]),
     // Same letters as the Meh open layer, but pulls the app into the current
-    // dinky workspace instead of switching to the app's own.
+    // OmniWM workspace instead of switching to the app's own.
     modifierLayer('Meh', 'w', 'window-meh')
       .leaderMode()
-      .description('Meh layer - dinky windows')
+      .description('Meh layer - OmniWM windows')
       .notification()
       .manipulators({
-        t: to$(dinkyPull(terminal)),
-        c: to$(dinkyPull(codingApp)),
-        z: to$(dinkyPull(zen)),
-        e: to$(dinkyPull(editor)),
-        s: to$(dinkyPull(slack)),
-        l: to$(dinkyPull('com.linear')),
-        o: to$(dinkyPull('com.microsoft.Outlook')),
-        b: to$(dinkyPull(chrome)),
-        f: to$(dinkyPull(firefox)),
-        h: to$('~/dotfiles/bin/dinky-home'),
-        n: to$('~/dotfiles/bin/dinky-promote'),
-        r: to$('/opt/homebrew/bin/dinky balance-sizes'),
+        t: to$(omniwmPull(terminal)),
+        c: to$(omniwmPull(codingApp)),
+        z: to$(omniwmPull(zen)),
+        e: to$(omniwmPull(editor)),
+        s: to$(omniwmPull(slack)),
+        l: to$(omniwmPull('com.linear')),
+        o: to$(omniwmPull('com.microsoft.Outlook')),
+        b: to$(omniwmPull(chrome)),
+        f: to$(omniwmPull(firefox)),
+        h: omniwmSendHome,
+        r: to$(omniwmctl('command balance-sizes')),
       }),
     rule('Leader key setup').manipulators([
       // mapDoubleTap('left_command', 300).to(leaderKey),
@@ -124,18 +125,18 @@ const shared = () => {
       .description('Meh layer - Open apps')
       .notification()
       .manipulators({
-        a: to$(dinkyFocus(aiApplication)),
-        v: to$(dinkyFocus(vpn)),
-        e: to$(dinkyFocus(editor)),
-        c: to$(dinkyFocus(codingApp)),
-        z: to$(dinkyFocus(zen)),
-        b: to$(dinkyFocus(chrome)),
-        s: to$(dinkyFocus(slack)),
-        o: to$(dinkyFocus('com.microsoft.Outlook')),
-        l: to$(dinkyFocus('com.linear')),
-        t: to$(dinkyFocus(terminal)),
-        f: to$(dinkyFocus(firefox)),
-        p: to$(dinkyFocus('com.usebruno.app')),
+        a: to$(omniwmFocus(aiApplication)),
+        v: to$(omniwmFocus(vpn)),
+        e: to$(omniwmFocus(editor)),
+        c: to$(omniwmFocus(codingApp)),
+        z: to$(omniwmFocus(zen)),
+        b: to$(omniwmFocus(chrome)),
+        s: to$(omniwmFocus(slack)),
+        o: to$(omniwmFocus('com.microsoft.Outlook')),
+        l: to$(omniwmFocus('com.linear')),
+        t: to$(omniwmFocus(terminal)),
+        f: to$(omniwmFocus(firefox)),
+        p: to$(omniwmFocus('com.usebruno.app')),
       }),
     rule('Symbols').manipulators([
       withModifier('Meh')([
@@ -149,16 +150,16 @@ const shared = () => {
         map('comma').to('grave_accent_and_tilde', ['left_shift']),
         map('y').to('slash', ['left_shift']),
         map('o').to('non_us_backslash'),
-        map('e').to$(dinkyFocus(editor)),
-        map('v').to$(dinkyFocus(vpn)),
-        map('c').to$(dinkyFocus(codingApp)),
-        map('b').to$(dinkyFocus(chrome)),
-        map('z').to$(dinkyFocus(zen)),
-        map('s').to$(dinkyFocus(slack)),
-        map('t').to$(dinkyFocus(terminal)),
-        map('f').to$(dinkyFocus(firefox)),
+        map('e').to$(omniwmFocus(editor)),
+        map('v').to$(omniwmFocus(vpn)),
+        map('c').to$(omniwmFocus(codingApp)),
+        map('b').to$(omniwmFocus(chrome)),
+        map('z').to$(omniwmFocus(zen)),
+        map('s').to$(omniwmFocus(slack)),
+        map('t').to$(omniwmFocus(terminal)),
+        map('f').to$(omniwmFocus(firefox)),
       ]),
-      withModifier('Hyper')([map('a').to$(dinkyFocus(aiApplication))]),
+      withModifier('Hyper')([map('a').to$(omniwmFocus(aiApplication))]),
     ]),
   ];
 };
