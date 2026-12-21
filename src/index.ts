@@ -32,7 +32,12 @@ const leaderKey = 'f19';
 const aiApplication = 'com.anthropic.claudefordesktop';
 
 const omniwmPull = (bundleId: string) => `~/dotfiles/bin/omniwm-pull ${bundleId}`;
-const omniwmFocus = (bundleId: string) => `~/dotfiles/bin/omniwm-focus ${bundleId}`;
+// Activates the app like Cmd-Tab, launching it when needed, from Karabiner
+// itself rather than a shell. OmniWM follows the activation to the app's
+// workspace, and init.luau reveals a scratchpad app.
+const openApp = (bundleId: string): ToEvent => ({
+  software_function: { open_application: { bundle_identifier: bundleId } },
+});
 const omniwmctl = (command: string) => `/opt/homebrew/bin/omniwmctl ${command}`;
 
 // Chords that OmniWM's init.luau binds to Luau functions, which omniwmctl
@@ -125,18 +130,18 @@ const shared = () => {
       .description('Meh layer - Open apps')
       .notification()
       .manipulators({
-        a: to$(omniwmFocus(aiApplication)),
-        v: to$(omniwmFocus(vpn)),
-        e: to$(omniwmFocus(editor)),
-        c: to$(omniwmFocus(codingApp)),
-        z: to$(omniwmFocus(zen)),
-        b: to$(omniwmFocus(chrome)),
-        s: to$(omniwmFocus(slack)),
-        o: to$(omniwmFocus('com.microsoft.Outlook')),
-        l: to$(omniwmFocus('com.linear')),
-        t: to$(omniwmFocus(terminal)),
-        f: to$(omniwmFocus(firefox)),
-        p: to$(omniwmFocus('com.usebruno.app')),
+        a: openApp(aiApplication),
+        v: openApp(vpn),
+        e: openApp(editor),
+        c: openApp(codingApp),
+        z: openApp(zen),
+        b: openApp(chrome),
+        s: openApp(slack),
+        o: openApp('com.microsoft.Outlook'),
+        l: openApp('com.linear'),
+        t: openApp(terminal),
+        f: openApp(firefox),
+        p: openApp('com.usebruno.app'),
       }),
     rule('Symbols').manipulators([
       withModifier('Meh')([
@@ -150,16 +155,16 @@ const shared = () => {
         map('comma').to('grave_accent_and_tilde', ['left_shift']),
         map('y').to('slash', ['left_shift']),
         map('o').to('non_us_backslash'),
-        map('e').to$(omniwmFocus(editor)),
-        map('v').to$(omniwmFocus(vpn)),
-        map('c').to$(omniwmFocus(codingApp)),
-        map('b').to$(omniwmFocus(chrome)),
-        map('z').to$(omniwmFocus(zen)),
-        map('s').to$(omniwmFocus(slack)),
-        map('t').to$(omniwmFocus(terminal)),
-        map('f').to$(omniwmFocus(firefox)),
+        map('e').to(openApp(editor)),
+        map('v').to(openApp(vpn)),
+        map('c').to(openApp(codingApp)),
+        map('b').to(openApp(chrome)),
+        map('z').to(openApp(zen)),
+        map('s').to(openApp(slack)),
+        map('t').to(openApp(terminal)),
+        map('f').to(openApp(firefox)),
       ]),
-      withModifier('Hyper')([map('a').to$(omniwmFocus(aiApplication))]),
+      withModifier('Hyper')([map('a').to(openApp(aiApplication))]),
     ]),
   ];
 };
