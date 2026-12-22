@@ -63,7 +63,7 @@ const windowLayerMehKey = (key: 'c' | 'f', ...events: ToEvent[]) =>
 // open so presses can repeat, and closes after a second without one, since
 // leader mode otherwise ends only on escape.
 const windowLayerResizeKey = (key: 'h' | 'j' | 'k' | 'l', resize: string) =>
-  windowLayerRepeatKey(map(key, 'shift'), `command resize ${resize}`);
+  windowLayerRepeatKey(map(key, 'shift'), `command ${resize}`);
 
 // Moves focus from an arrow key, held open the same way as resizing.
 const windowLayerFocusKey = (direction: 'left' | 'right' | 'up' | 'down') =>
@@ -92,10 +92,10 @@ const shared = () => {
     rule('Meh layer - OmniWM windows - modified keys').manipulators([
       windowLayerMehKey('c', omniwmCentre),
       windowLayerMehKey('f', to$(omniwmctl('command toggle-focused-window-floating'))),
-      windowLayerResizeKey('h', 'horizontal shrink'),
-      windowLayerResizeKey('l', 'horizontal grow'),
-      windowLayerResizeKey('j', 'vertical shrink'),
-      windowLayerResizeKey('k', 'vertical grow'),
+      windowLayerResizeKey('h', 'set-container-primary-span -5%'),
+      windowLayerResizeKey('l', 'set-container-primary-span +5%'),
+      windowLayerResizeKey('j', 'set-window-secondary-span -5%'),
+      windowLayerResizeKey('k', 'set-window-secondary-span +5%'),
       windowLayerFocusKey('left'),
       windowLayerFocusKey('right'),
       windowLayerFocusKey('up'),
